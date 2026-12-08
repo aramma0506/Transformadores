@@ -29,24 +29,14 @@ def get_resource_path(relative_path: str) -> str:
 
 
 def registrar_fontes_arial():
-    """Rexistra Arial en Windows ou Liberation Sans (métrica idéntica a Arial) en Linux/Cloud."""
+    """Rexistra Arial desde Windows Fonts para ReportLab; usa Helvetica como respaldo."""
     win_fonts = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
-    linux_fonts = "/usr/share/fonts/truetype/liberation"
-
-    rutas_win = {
+    rutas = {
         "Arial": os.path.join(win_fonts, "arial.ttf"),
         "Arial-Bold": os.path.join(win_fonts, "arialbd.ttf"),
         "Arial-Italic": os.path.join(win_fonts, "ariali.ttf"),
         "Arial-BoldItalic": os.path.join(win_fonts, "arialbi.ttf"),
     }
-    rutas_linux = {
-        "Arial": os.path.join(linux_fonts, "LiberationSans-Regular.ttf"),
-        "Arial-Bold": os.path.join(linux_fonts, "LiberationSans-Bold.ttf"),
-        "Arial-Italic": os.path.join(linux_fonts, "LiberationSans-Italic.ttf"),
-        "Arial-BoldItalic": os.path.join(linux_fonts, "LiberationSans-BoldItalic.ttf"),
-    }
-
-    rutas = rutas_win if all(os.path.exists(p) for p in rutas_win.values()) else rutas_linux
     if all(os.path.exists(p) for p in rutas.values()):
         for nome, ruta in rutas.items():
             if nome not in pdfmetrics.getRegisteredFontNames():
@@ -64,8 +54,7 @@ def registrar_fontes_arial():
 
 FONT_NORMAL, FONT_BOLD = registrar_fontes_arial()
 plt.rcParams["font.family"] = "sans-serif"
-plt.rcParams["font.sans-serif"] = ["Arial", "Liberation Sans", "DejaVu Sans"]
-
+plt.rcParams["font.sans-serif"] = ["Arial", "DejaVu Sans"]
 
 st.set_page_config(
     page_title="Suite de Enxeñaría de Transformadores",
@@ -703,7 +692,7 @@ with st.sidebar:
 
     comp_caida = st.number_input("Compensación Caída", 1.00, 1.15, 1.04 if modo_clave == "potencia" else 1.00, 0.01)
 
-    st.header("4. Devañados Secundarios")
+    st.header("4. Enrolados Secundarios")
     default_secs = [
         ("Secundario 1 (Forza)", 230.0 if es_trif else 24.0, 1500.0 if es_trif else 100.0),
         ("Secundario 2 (Manobra)", 24.0 if es_trif else 12.0, 300.0 if es_trif else 36.0),
@@ -712,7 +701,7 @@ with st.sidebar:
     ]
     secundarios_input = []
     for idx_s, (def_name, def_v, def_s) in enumerate(default_secs, start=1):
-        with st.expander(f"Devañado Secundario {idx_s}", expanded=(idx_s <= 2)):
+        with st.expander(f"Enrolado Secundario {idx_s}", expanded=(idx_s <= 2)):
             nom_s = st.text_input("Etiqueta", value=def_name, key=f"nom_s_{idx_s}")
             cs1, cs2 = st.columns(2)
             with cs1:
@@ -749,10 +738,10 @@ if modo_clave == "carrete":
 else:
     m8.metric("Potencia por Columna", f"{resultados['s_col']:.1f} VA", f"{resultados['num_columnas']} columna(s)")
 
-st.markdown("### Resumo Executivo de Devañados")
+st.markdown("### Resumo Executivo Enrolados")
 filas_tabla_web = [
     {
-        "Devañado": d["nombre"], "Tensión Liña (V)": round(d["v_linea"], 1),
+        "Enrolado": d["nombre"], "Tensión Liña (V)": round(d["v_linea"], 1),
         "Tensión Fase (V)": round(d["v_fase"], 1), "Potencia (VA)": round(d["potencia"], 1),
         "Corrente Fase (A)": round(d["i_fase"], 2), "Fío IEC Ø (mm)": d["hilo_d"],
         "Espiras / Col": int(d["espiras"]), "Área Xanela (mm²)": round(d["area_ventana"], 1),
@@ -774,11 +763,11 @@ opciones_sec = [
 if opciones_sec:
     ctrl1, ctrl2, ctrl3 = st.columns([2.2, 2.2, 1.4])
     with ctrl1:
-        sec_seleccionado = st.selectbox("Devañado Secundario a Analizar", options=opciones_sec, format_func=lambda x: x[1])
+        sec_seleccionado = st.selectbox("Enrolado Secundario a Analizar", options=opciones_sec, format_func=lambda x: x[1])
     with ctrl2:
         cos_phi_sim = st.slider("Factor de Potencia da Carga (cos φ)", 0.60, 1.00, 0.85, 0.01)
     with ctrl3:
-        tipo_fp_sim = st.selectbox("Natureza da Carga", ["Inductivo", "Capacitivo"], index=0)
+        tipo_fp_sim = st.selectbox("Natureza da Carga", ["Inductiva", "Capacitiva"], index=0)
 
     idx_sec_elegido, nombre_sec_elegido = sec_seleccionado
     cargas_pct, rendimientos, regulaciones, u_rcc, u_xcc = simular_curvas_carga(
@@ -792,7 +781,7 @@ if opciones_sec:
     csim2.metric("Caída de Tensión ao 100% (ΔU)", f"{regulaciones[-1]:.2f} %", f"En {nombre_sec_elegido}")
     csim3.metric("Rendemento Óptimo en Curva", f"{np.max(rendimientos):.2f} %", f"Ao {cargas_pct[int(np.argmax(rendimientos))]}% de carga")
 else:
-    st.warning("Introduce polo menos un devañado secundario con tensión e potencia maiores que cero.")
+    st.warning("Introduce polo menos un Enrolado secundario con tensión e potencia maiores que cero.")
     fig_sim = None
     nombre_sec_elegido = "N/D"
     cos_phi_sim, tipo_fp_sim, u_rcc, u_xcc = 0.85, "Inductivo", 0.0, 0.0
